@@ -146,8 +146,8 @@ fun LayarHasil(hasil: HasilDeteksi, onKembali: () -> Unit, onCekLagi: () -> Unit
             Spacer(Modifier.height(12.dp))
             Kartu(Modifier.fillMaxWidth()) {
                 Judul("Skor tiap kategori")
-                Kategori.entries.sortedByDescending { hasil.probabilitas.getValue(it) }.forEach { k ->
-                    BarisSkor(k, hasil.probabilitas.getValue(k))
+                Kategori.entries.sortedByDescending { hasil.probabilitas.getValue(it) }.forEachIndexed { indeks, k ->
+                    BarisSkor(k, hasil.probabilitas.getValue(k), tunda = 200 + indeks * 120)
                 }
             }
 
@@ -198,19 +198,26 @@ private fun Meteran(keyakinan: Float, kategori: Kategori, modifier: Modifier = M
     }
 }
 
+// Bar skor terisi bergantian setelah jeda, mengikuti gerak meteran di atasnya
 @Composable
-private fun BarisSkor(kategori: Kategori, nilai: Float) {
+private fun BarisSkor(kategori: Kategori, nilai: Float, tunda: Int) {
+    val diPratinjau = LocalInspectionMode.current
+    val progres = remember(nilai) { Animatable(if (diPratinjau) nilai else 0f) }
+    LaunchedEffect(nilai) {
+        progres.animateTo(nilai, tween(800, delayMillis = tunda, easing = FastOutSlowInEasing))
+    }
+
     Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(kategori.label, style = MaterialTheme.typography.labelMedium, color = TeksSekunder, modifier = Modifier.width(76.dp))
         LinearProgressIndicator(
-            progress = { nilai },
+            progress = { progres.value },
             modifier = Modifier.weight(1f).height(8.dp).clip(CircleShape),
             color = kategori.warnaUtama,
             trackColor = PermukaanLembut,
             drawStopIndicator = {},
         )
         Text(
-            "${(nilai * 100).roundToInt()}%",
+            "${(progres.value * 100).roundToInt()}%",
             style = MaterialTheme.typography.labelMedium,
             color = Tinta,
             textAlign = TextAlign.End,
