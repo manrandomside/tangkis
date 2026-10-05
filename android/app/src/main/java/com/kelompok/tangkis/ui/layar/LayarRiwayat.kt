@@ -62,7 +62,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -110,8 +110,18 @@ fun LayarRiwayat(
                     Spacer(Modifier.height(6.dp))
                 }
             }
-            items(tampil, key = { it.waktu }) { hasil ->
-                KartuRiwayat(hasil) { onPilih(hasil) }
+            tampil.groupBy { tanggalDari(it.waktu) }.forEach { (tanggal, daftar) ->
+                item(key = tanggal.toString()) {
+                    Text(
+                        judulHari(tanggal),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TeksSekunder,
+                        modifier = Modifier.animateItem().padding(top = 8.dp, start = 4.dp),
+                    )
+                }
+                items(daftar, key = { it.waktu }) { hasil ->
+                    KartuRiwayat(hasil, Modifier.animateItem()) { onPilih(hasil) }
+                }
             }
             if (tampil.isEmpty()) {
                 item { KosongRiwayat(filter, onCekPesan) }
@@ -197,8 +207,8 @@ private fun KosongRiwayat(filter: Kategori?, onCekPesan: () -> Unit) {
 }
 
 @Composable
-private fun KartuRiwayat(hasil: HasilDeteksi, onClick: () -> Unit) {
-    Kartu(Modifier.fillMaxWidth(), onClick = onClick) {
+private fun KartuRiwayat(hasil: HasilDeteksi, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Kartu(modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IkonKategori(hasil.kategori)
             Spacer(Modifier.width(12.dp))
@@ -210,7 +220,7 @@ private fun KartuRiwayat(hasil: HasilDeteksi, onClick: () -> Unit) {
                         color = hasil.kategori.warnaTua,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(formatWaktu(hasil.waktu), style = MaterialTheme.typography.labelSmall, color = TeksSamar)
+                    Text(jamDari(hasil.waktu), style = MaterialTheme.typography.labelSmall, color = TeksSamar)
                 }
                 Text(
                     hasil.pesan,
@@ -224,15 +234,20 @@ private fun KartuRiwayat(hasil: HasilDeteksi, onClick: () -> Unit) {
     }
 }
 
-// Menampilkan jam untuk hari ini, "Kemarin", atau jumlah hari yang lalu
-private fun formatWaktu(waktu: Long): String {
-    val zona = ZoneId.systemDefault()
-    val tanggal = Instant.ofEpochMilli(waktu).atZone(zona)
-    val selisihHari = ChronoUnit.DAYS.between(tanggal.toLocalDate(), LocalDate.now(zona))
-    return when (selisihHari) {
-        0L -> tanggal.format(DateTimeFormatter.ofPattern("HH.mm"))
-        1L -> "Kemarin"
-        else -> "$selisihHari hari lalu"
+private val formatJam = DateTimeFormatter.ofPattern("HH.mm")
+private val formatTanggal = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("id"))
+
+private fun tanggalDari(waktu: Long): LocalDate = Instant.ofEpochMilli(waktu).atZone(ZoneId.systemDefault()).toLocalDate()
+
+private fun jamDari(waktu: Long): String = Instant.ofEpochMilli(waktu).atZone(ZoneId.systemDefault()).format(formatJam)
+
+// Judul kelompok: "Hari ini", "Kemarin", atau nama hari dan tanggal untuk yang lebih lama
+private fun judulHari(tanggal: LocalDate): String {
+    val hariIni = LocalDate.now(ZoneId.systemDefault())
+    return when (tanggal) {
+        hariIni -> "Hari ini"
+        hariIni.minusDays(1) -> "Kemarin"
+        else -> tanggal.format(formatTanggal)
     }
 }
 
