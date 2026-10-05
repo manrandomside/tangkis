@@ -43,9 +43,11 @@ import com.kelompok.tangkis.R
 import com.kelompok.tangkis.data.ContohData
 import com.kelompok.tangkis.data.HasilDeteksi
 import com.kelompok.tangkis.data.Kategori
+import com.kelompok.tangkis.ui.komponen.Blob
 import com.kelompok.tangkis.ui.komponen.IkonKategori
 import com.kelompok.tangkis.ui.komponen.Kartu
 import com.kelompok.tangkis.ui.komponen.Pil
+import com.kelompok.tangkis.ui.theme.AmanLembut
 import com.kelompok.tangkis.ui.theme.TangkisTheme
 import com.kelompok.tangkis.ui.theme.Garis
 import com.kelompok.tangkis.ui.theme.Latar
@@ -74,42 +76,46 @@ fun LayarRiwayat(
     val tampil = riwayat.filter { filter == null || it.kategori == filter }
     val jumlah = riwayat.groupingBy { it.kategori }.eachCount()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Latar),
-        contentPadding = PaddingValues(
-            start = 20.dp,
-            end = 20.dp,
-            top = contentPadding.calculateTopPadding() + 16.dp,
-            bottom = contentPadding.calculateBottomPadding() + 16.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            Column {
-                Text("Riwayat", style = MaterialTheme.typography.headlineMedium, color = Tinta)
-                Text(
-                    "${riwayat.size} pesan sudah kamu cek",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TeksSekunder,
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PilFilter("Semua", riwayat.size, dipilih = filter == null) { filter = null }
-                    Kategori.entries.forEach { k ->
-                        PilFilter(k.label, jumlah[k] ?: 0, dipilih = filter == k) { filter = k }
+    Box(Modifier.fillMaxSize().background(Latar)) {
+        Blob(AmanLembut, ukuran = 260.dp, x = 90.dp, y = (-120).dp, align = Alignment.TopEnd)
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                Column {
+                    Text("Riwayat", style = MaterialTheme.typography.headlineMedium, color = Tinta)
+                    Text(
+                        "${riwayat.size} pesan sudah kamu cek",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TeksSekunder,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PilFilter("Semua", riwayat.size, dipilih = filter == null) { filter = null }
+                        Kategori.entries.forEach { k ->
+                            PilFilter(k.label, jumlah[k] ?: 0, dipilih = filter == k) { filter = k }
+                        }
                     }
+                    Spacer(Modifier.height(6.dp))
                 }
-                Spacer(Modifier.height(6.dp))
             }
-        }
-        items(tampil, key = { it.waktu }) { hasil ->
-            KartuRiwayat(hasil) { onPilih(hasil) }
-        }
-        if (tampil.isEmpty()) {
-            item { KosongRiwayat(filter, onCekPesan) }
+            items(tampil, key = { it.waktu }) { hasil ->
+                KartuRiwayat(hasil) { onPilih(hasil) }
+            }
+            if (tampil.isEmpty()) {
+                item { KosongRiwayat(filter, onCekPesan) }
+            }
         }
     }
 }

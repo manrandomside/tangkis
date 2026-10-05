@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.BuildConfig
 import com.kelompok.tangkis.R
+import com.kelompok.tangkis.ui.komponen.Blob
 import com.kelompok.tangkis.ui.komponen.DialogKonfirmasi
 import com.kelompok.tangkis.ui.komponen.Kartu
 import com.kelompok.tangkis.ui.theme.Latar
@@ -59,73 +60,76 @@ fun LayarPengaturan(
 ) {
     var tanyaHapus by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Latar)
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Text("Pengaturan", style = MaterialTheme.typography.headlineMedium, color = Tinta)
-        Text("Atur keamanan dan data Tangkis-mu", style = MaterialTheme.typography.bodyMedium, color = TeksSekunder)
+    Box(Modifier.fillMaxSize().background(Latar)) {
+        Blob(LimeLembut, ukuran = 280.dp, x = 100.dp, y = (-130).dp, align = Alignment.TopEnd)
 
-        JudulBagian("Keamanan")
-        BarisMenu(
-            ikon = R.drawable.ic_lock,
-            judul = "Kunci Tangkis",
-            keterangan = "Kembali ke layar kunci sekarang",
-            onClick = onKunci,
-        )
-        Spacer(Modifier.height(8.dp))
-        BarisMenu(
-            ikon = R.drawable.ic_key,
-            judul = "Ganti kata sandi",
-            keterangan = "Ubah kata sandi untuk membuka Tangkis",
-            onClick = onGantiSandi,
-        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            Text("Pengaturan", style = MaterialTheme.typography.headlineMedium, color = Tinta)
+            Text("Atur keamanan dan data Tangkis-mu", style = MaterialTheme.typography.bodyMedium, color = TeksSekunder)
 
-        JudulBagian("Data")
-        BarisMenu(
-            ikon = R.drawable.ic_delete,
-            judul = "Hapus semua riwayat",
-            keterangan = if (jumlahRiwayat > 0) "$jumlahRiwayat pesan tersimpan di HP ini" else "Riwayat sudah kosong",
-            warnaIkon = PenipuanUtama,
-            latarIkon = PenipuanLembut,
-            onClick = if (jumlahRiwayat > 0) ({ tanyaHapus = true }) else null,
-        )
+            JudulBagian("Keamanan")
+            BarisMenu(
+                ikon = R.drawable.ic_lock,
+                judul = "Kunci Tangkis",
+                keterangan = "Kembali ke layar kunci sekarang",
+                onClick = onKunci,
+            )
+            Spacer(Modifier.height(8.dp))
+            BarisMenu(
+                ikon = R.drawable.ic_key,
+                judul = "Ganti kata sandi",
+                keterangan = "Ubah kata sandi untuk membuka Tangkis",
+                onClick = onGantiSandi,
+            )
 
-        JudulBagian("Deteksi otomatis")
-        BarisMenu(
-            ikon = R.drawable.ic_notifications,
-            judul = "Cek SMS masuk otomatis",
-            keterangan = "Segera hadir. Tangkis akan memberi notifikasi bila ada SMS mencurigakan.",
-            ujung = {
-                Switch(
-                    checked = false,
-                    onCheckedChange = null,
-                    enabled = false,
-                    colors = SwitchDefaults.colors(disabledUncheckedTrackColor = PermukaanLembut),
-                )
-            },
-        )
+            JudulBagian("Data")
+            BarisMenu(
+                ikon = R.drawable.ic_delete,
+                judul = "Hapus semua riwayat",
+                keterangan = if (jumlahRiwayat > 0) "$jumlahRiwayat pesan tersimpan di HP ini" else "Riwayat sudah kosong",
+                warnaIkon = PenipuanUtama,
+                latarIkon = PenipuanLembut,
+                onClick = if (jumlahRiwayat > 0) ({ tanyaHapus = true }) else null,
+            )
 
-        JudulBagian("Lainnya")
-        BarisMenu(
-            ikon = R.drawable.ic_info,
-            judul = "Tentang Tangkis",
-            keterangan = "Cara kerja dan tim pengembang",
-            onClick = onTentang,
-        )
+            JudulBagian("Deteksi otomatis")
+            BarisMenu(
+                ikon = R.drawable.ic_notifications,
+                judul = "Cek SMS masuk otomatis",
+                keterangan = "Segera hadir. Tangkis akan memberi notifikasi bila ada SMS mencurigakan.",
+                ujung = {
+                    Switch(
+                        checked = false,
+                        onCheckedChange = null,
+                        enabled = false,
+                        colors = SwitchDefaults.colors(disabledUncheckedTrackColor = PermukaanLembut),
+                    )
+                },
+            )
 
-        Spacer(Modifier.height(24.dp))
-        Text(
-            "Tangkis versi ${BuildConfig.VERSION_NAME}",
-            style = MaterialTheme.typography.labelSmall,
-            color = TeksSamar,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+            JudulBagian("Lainnya")
+            BarisMenu(
+                ikon = R.drawable.ic_info,
+                judul = "Tentang Tangkis",
+                keterangan = "Cara kerja dan tim pengembang",
+                onClick = onTentang,
+            )
+
+            Spacer(Modifier.height(24.dp))
+            Text(
+                "Tangkis versi ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = TeksSamar,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 
     if (tanyaHapus) {
