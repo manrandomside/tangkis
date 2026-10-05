@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.data.ContohData
@@ -49,7 +52,10 @@ sealed interface Layar {
     data object GantiSandi : Layar
 }
 
-private val RuangNavigasi = 100.dp
+// Tinggi area navigasi melayang beserta jaraknya, dan tinggi gradasi pudar di atasnya
+private val TinggiNavigasi = 92.dp
+private val TinggiPudar = 32.dp
+private val RuangNavigasi = TinggiNavigasi + TinggiPudar
 
 // Navigasi sederhana berbasis tumpukan layar, tanpa library tambahan
 @Composable
@@ -120,6 +126,20 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
                         )
                     }
                 }
+                // Konten yang digulir memudar ke warna latar sebelum mencapai navigasi
+                val tinggiGradasi = sistem.calculateBottomPadding() + RuangNavigasi
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(tinggiGradasi)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Latar.copy(alpha = 0f),
+                                TinggiPudar / tinggiGradasi to Latar,
+                            ),
+                        ),
+                )
                 NavigasiBawah(
                     aktif = layar.tab,
                     onPilih = { ganti(Layar.Utama(it)) },
