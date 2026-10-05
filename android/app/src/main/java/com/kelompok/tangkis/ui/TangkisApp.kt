@@ -77,6 +77,10 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
                 Tab.ATUR -> LayarPengaturan(
                     jumlahRiwayat = riwayat.size,
                     onGantiSandi = { buka(Layar.GantiSandi) },
+                    onKunci = {
+                        tumpukan.clear()
+                        tumpukan.add(Layar.Kunci)
+                    },
                     onHapusRiwayat = { riwayat.clear() },
                     onTentang = { buka(Layar.Tentang) },
                     contentPadding = padding,

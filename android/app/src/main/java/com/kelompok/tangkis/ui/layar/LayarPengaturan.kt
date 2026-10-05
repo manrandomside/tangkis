@@ -52,6 +52,7 @@ import com.kelompok.tangkis.ui.theme.Tinta
 fun LayarPengaturan(
     jumlahRiwayat: Int,
     onGantiSandi: () -> Unit,
+    onKunci: () -> Unit,
     onHapusRiwayat: () -> Unit,
     onTentang: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
@@ -72,6 +73,13 @@ fun LayarPengaturan(
         JudulBagian("Keamanan")
         BarisMenu(
             ikon = R.drawable.ic_lock,
+            judul = "Kunci Tangkis",
+            keterangan = "Kembali ke layar kunci sekarang",
+            onClick = onKunci,
+        )
+        Spacer(Modifier.height(8.dp))
+        BarisMenu(
+            ikon = R.drawable.ic_key,
             judul = "Ganti kata sandi",
             keterangan = "Ubah kata sandi untuk membuka Tangkis",
             onClick = onGantiSandi,
@@ -106,7 +114,7 @@ fun LayarPengaturan(
         BarisMenu(
             ikon = R.drawable.ic_info,
             judul = "Tentang Tangkis",
-            keterangan = "Cara kerja, tim pengembang, dan lisensi",
+            keterangan = "Cara kerja dan tim pengembang",
             onClick = onTentang,
         )
 
@@ -182,5 +190,5 @@ private fun BarisMenu(
 @Preview(showSystemUi = true)
 @Composable
 private fun PratinjauLayarPengaturan() {
-    TangkisTheme { LayarPengaturan(jumlahRiwayat = 5, onGantiSandi = {}, onHapusRiwayat = {}, onTentang = {}) }
+    TangkisTheme { LayarPengaturan(jumlahRiwayat = 5, onGantiSandi = {}, onKunci = {}, onHapusRiwayat = {}, onTentang = {}) }
 }
