@@ -1,6 +1,15 @@
 package com.kelompok.tangkis.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,74 +57,115 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
     val tumpukan = remember { mutableStateListOf(layarAwal) }
     val riwayat = remember { mutableStateListOf<HasilDeteksi>().apply { addAll(ContohData.riwayat()) } }
 
-    fun buka(layar: Layar) = tumpukan.add(layar)
+    // Pengecekan ini mencegah layar terbuka atau tertutup dua kali bila tombol ditekan saat animasi
+    fun buka(layar: Layar) {
+        if (tumpukan.last() != layar) tumpukan.add(layar)
+    }
     fun ganti(layar: Layar) {
         tumpukan.removeAt(tumpukan.lastIndex)
         tumpukan.add(layar)
     }
-    fun kembali() = tumpukan.removeAt(tumpukan.lastIndex)
+    fun kembali() {
+        if (tumpukan.size > 1) tumpukan.removeAt(tumpukan.lastIndex)
+    }
+    fun mulaiDari(layar: Layar) {
+        tumpukan.clear()
+        tumpukan.add(layar)
+    }
 
     BackHandler(enabled = tumpukan.size > 1) { kembali() }
 
-    when (val layar = tumpukan.last()) {
-        Layar.Kunci -> LayarKunci(
-            onTerbuka = { ganti(Layar.Utama(Tab.CEK)) },
-            // Penghapusan hash kata sandi tersimpan ditambahkan bersama implementasi PBKDF2
-            onReset = { riwayat.clear() },
-        )
-
-        is Layar.Utama -> Box(Modifier.fillMaxSize().background(Latar)) {
-            val sistem = WindowInsets.systemBars.asPaddingValues()
-            // Ruang bawah tambahan agar konten terakhir tidak tertutup navigasi yang melayang
-            val padding = PaddingValues(
-                top = sistem.calculateTopPadding(),
-                bottom = sistem.calculateBottomPadding() + RuangNavigasi,
+    AnimatedContent(
+        targetState = Halaman(tumpukan.last(), tumpukan.size),
+        modifier = Modifier.fillMaxSize().background(Latar),
+        transitionSpec = { transisiHalaman(initialState, targetState) },
+        // Perpindahan tab ditangani di dalam layar utama, bukan sebagai pergantian halaman
+        contentKey = { if (it.layar is Layar.Utama) "utama" else it.layar },
+        label = "halaman",
+    ) { halaman ->
+        when (val layar = halaman.layar) {
+            Layar.Kunci -> LayarKunci(
+                onTerbuka = { ganti(Layar.Utama(Tab.CEK)) },
+                // Penghapusan hash kata sandi tersimpan ditambahkan bersama implementasi PBKDF2
+                onReset = { riwayat.clear() },
             )
-            when (layar.tab) {
-                Tab.CEK -> LayarBeranda(riwayat, onPindai = { buka(Layar.Memindai(it)) }, contentPadding = padding)
-                Tab.RIWAYAT -> LayarRiwayat(
-                    riwayat,
-                    onPilih = { buka(Layar.Hasil(it)) },
-                    onCekPesan = { ganti(Layar.Utama(Tab.CEK)) },
-                    contentPadding = padding,
+
+            is Layar.Utama -> Box(Modifier.fillMaxSize().background(Latar)) {
+                val sistem = WindowInsets.systemBars.asPaddingValues()
+                // Ruang bawah tambahan agar konten terakhir tidak tertutup navigasi yang melayang
+                val padding = PaddingValues(
+                    top = sistem.calculateTopPadding(),
+                    bottom = sistem.calculateBottomPadding() + RuangNavigasi,
                 )
-                Tab.ATUR -> LayarPengaturan(
-                    jumlahRiwayat = riwayat.size,
-                    onGantiSandi = { buka(Layar.GantiSandi) },
-                    onKunci = {
-                        tumpukan.clear()
-                        tumpukan.add(Layar.Kunci)
-                    },
-                    onHapusRiwayat = { riwayat.clear() },
-                    onTentang = { buka(Layar.Tentang) },
-                    contentPadding = padding,
+                AnimatedContent(
+                    targetState = layar.tab,
+                    transitionSpec = { transisiTab(initialState, targetState) },
+                    label = "tab",
+                ) { tab ->
+                    when (tab) {
+                        Tab.CEK -> LayarBeranda(riwayat, onPindai = { buka(Layar.Memindai(it)) }, contentPadding = padding)
+                        Tab.RIWAYAT -> LayarRiwayat(
+                            riwayat,
+                            onPilih = { buka(Layar.Hasil(it)) },
+                            onCekPesan = { ganti(Layar.Utama(Tab.CEK)) },
+                            contentPadding = padding,
+                        )
+                        Tab.ATUR -> LayarPengaturan(
+                            jumlahRiwayat = riwayat.size,
+                            onGantiSandi = { buka(Layar.GantiSandi) },
+                            onKunci = { mulaiDari(Layar.Kunci) },
+                            onHapusRiwayat = { riwayat.clear() },
+                            onTentang = { buka(Layar.Tentang) },
+                            contentPadding = padding,
+                        )
+                    }
+                }
+                NavigasiBawah(
+                    aktif = layar.tab,
+                    onPilih = { ganti(Layar.Utama(it)) },
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
                 )
             }
-            NavigasiBawah(
-                aktif = layar.tab,
-                onPilih = { ganti(Layar.Utama(it)) },
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+
+            is Layar.Memindai -> LayarMemindai(layar.pesan) { hasil ->
+                riwayat.add(0, hasil)
+                ganti(Layar.Hasil(hasil))
+            }
+
+            is Layar.Hasil -> LayarHasil(
+                hasil = layar.hasil,
+                onKembali = { kembali() },
+                onCekLagi = { mulaiDari(Layar.Utama(Tab.CEK)) },
             )
+
+            Layar.Tentang -> LayarTentang(onKembali = { kembali() })
+
+            Layar.GantiSandi -> LayarGantiSandi(onKembali = { kembali() })
         }
-
-        is Layar.Memindai -> LayarMemindai(layar.pesan) { hasil ->
-            riwayat.add(0, hasil)
-            ganti(Layar.Hasil(hasil))
-        }
-
-        is Layar.Hasil -> LayarHasil(
-            hasil = layar.hasil,
-            onKembali = { kembali() },
-            onCekLagi = {
-                tumpukan.clear()
-                tumpukan.add(Layar.Utama(Tab.CEK))
-            },
-        )
-
-        Layar.Tentang -> LayarTentang(onKembali = { kembali() })
-
-        Layar.GantiSandi -> LayarGantiSandi(onKembali = { kembali() })
     }
+}
+
+// Layar beserta kedalamannya di tumpukan, untuk menentukan arah animasi maju atau mundur
+private data class Halaman(val layar: Layar, val kedalaman: Int)
+
+private const val DurasiHalaman = 320
+
+private fun transisiHalaman(awal: Halaman, akhir: Halaman): ContentTransform {
+    // Membuka kunci dan menampilkan hasil pindaian memakai efek muncul, bukan geser
+    if (awal.layar is Layar.Kunci || akhir.layar is Layar.Kunci || awal.layar is Layar.Memindai) {
+        return (fadeIn(tween(DurasiHalaman)) + scaleIn(tween(DurasiHalaman), initialScale = 0.94f)) togetherWith
+            fadeOut(tween(DurasiHalaman / 2))
+    }
+    val maju = akhir.kedalaman >= awal.kedalaman
+    val arah = if (maju) 1 else -1
+    return (slideInHorizontally(tween(DurasiHalaman)) { arah * it / 4 } + fadeIn(tween(DurasiHalaman))) togetherWith
+        (slideOutHorizontally(tween(DurasiHalaman)) { -arah * it / 8 } + fadeOut(tween(DurasiHalaman / 2)))
+}
+
+private fun transisiTab(awal: Tab, akhir: Tab): ContentTransform {
+    val arah = if (akhir.ordinal > awal.ordinal) 1 else -1
+    return (slideInHorizontally(tween(260)) { arah * it / 12 } + fadeIn(tween(260))) togetherWith
+        (slideOutHorizontally(tween(260)) { -arah * it / 12 } + fadeOut(tween(140)))
 }
 
 @Preview(name = "Aplikasi - Cek", showSystemUi = true)
