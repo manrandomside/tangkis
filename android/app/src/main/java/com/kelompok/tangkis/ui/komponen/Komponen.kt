@@ -1,6 +1,10 @@
 package com.kelompok.tangkis.ui.komponen
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,11 +28,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -167,6 +177,12 @@ enum class Tab(val label: String, @param:DrawableRes val ikon: Int) {
 @Composable
 fun NavigasiBawah(aktif: Tab, onPilih: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val bentuk = RoundedCornerShape(26.dp)
+    // Sorotan tab aktif bergeser dengan efek pegas ke posisi tab yang dipilih
+    val posisiSorotan by animateFloatAsState(
+        aktif.ordinal.toFloat(),
+        spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
+        label = "sorotan",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -175,25 +191,39 @@ fun NavigasiBawah(aktif: Tab, onPilih: (Tab) -> Unit, modifier: Modifier = Modif
             .clip(bentuk)
             .background(Permukaan)
             .border(1.dp, Garis, bentuk)
-            .padding(6.dp),
+            .padding(6.dp)
+            .drawBehind {
+                val lebarTab = size.width / Tab.entries.size
+                drawRoundRect(
+                    LimeLembut,
+                    topLeft = Offset(lebarTab * posisiSorotan, 0f),
+                    size = Size(lebarTab, size.height),
+                    cornerRadius = CornerRadius(18.dp.toPx()),
+                )
+            },
     ) {
         Tab.entries.forEach { tab ->
             val dipilih = tab == aktif
+            val warna by animateColorAsState(if (dipilih) Tinta else TeksSekunder, label = "warnaTab")
+            val skala by animateFloatAsState(if (dipilih) 1.1f else 1f, label = "skalaTab")
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(if (dipilih) LimeLembut else Permukaan)
                     .clickable { onPilih(tab) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(painterResource(tab.ikon), contentDescription = null, tint = if (dipilih) Tinta else TeksSekunder)
-                Text(
-                    tab.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (dipilih) Tinta else TeksSekunder,
+                Icon(
+                    painterResource(tab.ikon),
+                    contentDescription = null,
+                    tint = warna,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = skala
+                        scaleY = skala
+                    },
                 )
+                Text(tab.label, style = MaterialTheme.typography.labelSmall, color = warna)
             }
         }
     }
