@@ -61,22 +61,23 @@ private val caraKerja = listOf(
     "Sistem pakar mencocokkan pesan dengan aturan tanda bahaya, misalnya berisi tautan atau meminta kode OTP.",
 )
 
+// Urut berdasarkan NIM
 private val timMkbl = listOf(
-    "Firman Fadilah",
     "Alpara Verriyanta",
-    "Anak Agung Gde Agung Pranandita",
+    "Firman Fadilah",
     "I Putu Andika Arsana Putra",
-    "Adika Setyadharma Susilo",
     "I Putu Agus Wahyu Wirakusuma Putra",
+    "Adika Setyadharma Susilo",
+    "Anak Agung Gde Agung Pranandita",
 )
 
 private val timKsm = listOf(
-    "Firman Fadilah",
-    "I Gusti Ketut Ngurah Adi Putra",
-    "Fadhilah Randri Besemah",
-    "Alpara Verriyanta",
-    "I Putu Agus Putra Darmawan",
     "I Gede Rama Yasa Mahendra",
+    "Alpara Verriyanta",
+    "I Gusti Ketut Ngurah Adi Putra",
+    "Firman Fadilah",
+    "I Putu Agus Putra Darmawan",
+    "Fadhilah Randri Besemah",
 )
 
 @Composable
