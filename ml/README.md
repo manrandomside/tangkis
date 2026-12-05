@@ -9,7 +9,7 @@ Metode: Jaringan Syaraf Tiruan jenis Multilayer Perceptron yang dilatih dengan a
 | Notebook | Isi | Buka |
 |---|---|---|
 | `notebooks/01_eksplorasi_dan_preprocessing.ipynb` | Memuat data, eksplorasi, preprocessing, dan menyimpan dataset bersih | [Buka di Colab](https://colab.research.google.com/github/manrandomside/tangkis/blob/main/ml/notebooks/01_eksplorasi_dan_preprocessing.ipynb) |
-| `notebooks/02_pelatihan_model.ipynb` | Pelatihan, evaluasi, dan ekspor model (menyusul) | |
+| `notebooks/02_pelatihan_model.ipynb` | Vektorisasi bag-of-words, pelatihan MLP dengan backpropagation, evaluasi, dan ekspor ke TensorFlow Lite | [Buka di Colab](https://colab.research.google.com/github/manrandomside/tangkis/blob/main/ml/notebooks/02_pelatihan_model.ipynb) |
 
 ## Data
 
@@ -29,3 +29,7 @@ File berikut dibuat di folder `hasil` saat notebook dijalankan dan tidak disimpa
 | `dataset_bersih.csv` | Pelatihan model |
 | `kamus_normalisasi.json` | Disalin ke aplikasi Android agar preprocessing sama |
 | `*.png` | Grafik untuk slide |
+| `model.tflite`, `kosakata.json` | Model dan kosakata untuk aplikasi (notebook 02 menyalinnya ke `android/app/src/main/assets`) |
+| `contoh_praproses.tsv`, `contoh_model.tsv` | Contoh uji agar preprocessing dan hasil model di aplikasi sama dengan Python |
+
+Hasil notebook 02 saat ini: kosakata 1.393 kata, arsitektur 1393-32-3, akurasi data uji 93,4%.

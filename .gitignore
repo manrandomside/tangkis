@@ -9,3 +9,6 @@ desktop.ini
 __pycache__/
 .ipynb_checkpoints/
 .venv/
+
+# Keluaran notebook (dibuat ulang saat notebook dijalankan)
+ml/notebooks/hasil/
