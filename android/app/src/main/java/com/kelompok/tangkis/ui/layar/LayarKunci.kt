@@ -22,16 +22,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.R
+import com.kelompok.tangkis.data.PenyimpananSandi
 import com.kelompok.tangkis.ui.komponen.Blob
 import com.kelompok.tangkis.ui.komponen.DialogKonfirmasi
 import com.kelompok.tangkis.ui.komponen.KolomKataSandi
@@ -44,16 +47,49 @@ import com.kelompok.tangkis.ui.theme.LimeLembut
 import com.kelompok.tangkis.ui.theme.TangkisTheme
 import com.kelompok.tangkis.ui.theme.TeksSekunder
 import com.kelompok.tangkis.ui.theme.Tinta
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+// Saat belum ada kata sandi (pertama kali dibuka atau setelah reset), layar ini meminta pengguna membuatnya
 @Composable
-fun LayarKunci(onTerbuka: () -> Unit, onReset: () -> Unit) {
+fun LayarKunci(
+    adaSandi: Boolean,
+    cocok: (String) -> Boolean,
+    onBuat: (String) -> Unit,
+    onTerbuka: () -> Unit,
+    onReset: () -> Unit,
+) {
     var kataSandi by remember { mutableStateOf("") }
+    var konfirmasi by remember { mutableStateOf("") }
     var galat by remember { mutableStateOf<String?>(null) }
+    var galatKonfirmasi by remember { mutableStateOf<String?>(null) }
     var tanyaReset by remember { mutableStateOf(false) }
+    var sibuk by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    // Verifikasi hash PBKDF2 ditambahkan pada tahap implementasi keamanan
-    val buka = {
-        if (kataSandi.isBlank()) galat = "Kata sandinya belum diisi nih" else onTerbuka()
+    // PBKDF2 sengaja lambat, jadi dijalankan di luar thread tampilan agar layar tidak macet
+    fun proses(kerja: () -> Boolean, berhasil: () -> Unit) {
+        sibuk = true
+        scope.launch {
+            val hasil = withContext(Dispatchers.Default) { kerja() }
+            sibuk = false
+            if (hasil) berhasil() else galat = "Kata sandinya salah, coba lagi"
+        }
+    }
+
+    val buka: () -> Unit = buka@{
+        if (sibuk) return@buka
+        if (adaSandi) {
+            if (kataSandi.isBlank()) galat = "Kata sandinya belum diisi nih"
+            else proses({ cocok(kataSandi) }, onTerbuka)
+        } else {
+            galat = if (kataSandi.length < PenyimpananSandi.PANJANG_MINIMAL) {
+                "Kata sandi minimal ${PenyimpananSandi.PANJANG_MINIMAL} karakter"
+            } else null
+            galatKonfirmasi = if (konfirmasi != kataSandi) "Konfirmasinya belum sama" else null
+            if (galat == null && galatKonfirmasi == null) proses({ onBuat(kataSandi); true }, onTerbuka)
+        }
     }
 
     Box(Modifier.fillMaxSize().background(Latar)) {
@@ -80,7 +116,8 @@ fun LayarKunci(onTerbuka: () -> Unit, onReset: () -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "Masukkan kata sandi dulu, biar cuma kamu yang bisa buka riwayat pesanmu.",
+                if (adaSandi) "Masukkan kata sandi dulu, biar cuma kamu yang bisa buka riwayat pesanmu."
+                else "Bikin kata sandi dulu (minimal ${PenyimpananSandi.PANJANG_MINIMAL} karakter), biar cuma kamu yang bisa buka riwayat pesanmu.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = TeksSekunder,
             )
@@ -95,12 +132,34 @@ fun LayarKunci(onTerbuka: () -> Unit, onReset: () -> Unit) {
                     galat = null
                 },
                 galat = galat,
+                aksiKeyboard = if (adaSandi) ImeAction.Done else ImeAction.Next,
                 onSelesai = buka,
             )
+            if (!adaSandi) {
+                Spacer(Modifier.height(8.dp))
+                KolomKataSandi(
+                    label = "Ulangi kata sandi",
+                    nilai = konfirmasi,
+                    onNilaiBerubah = {
+                        konfirmasi = it
+                        galatKonfirmasi = null
+                    },
+                    galat = galatKonfirmasi,
+                    onSelesai = buka,
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            TombolUtama("Buka Tangkis", R.drawable.ic_arrow_forward, onClick = buka)
-            TextButton(onClick = { tanyaReset = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Lupa kata sandi?", style = MaterialTheme.typography.labelLarge, color = Tinta)
+            TombolUtama(
+                if (sibuk) "Memeriksa..." else if (adaSandi) "Buka Tangkis" else "Mulai pakai Tangkis",
+                R.drawable.ic_arrow_forward,
+                onClick = buka,
+            )
+            if (adaSandi) {
+                TextButton(onClick = { tanyaReset = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Lupa kata sandi?", style = MaterialTheme.typography.labelLarge, color = Tinta)
+                }
+            } else {
+                Spacer(Modifier.height(12.dp))
             }
             Row(
                 Modifier.fillMaxWidth(),
@@ -129,6 +188,7 @@ fun LayarKunci(onTerbuka: () -> Unit, onReset: () -> Unit) {
             onKonfirmasi = {
                 onReset()
                 kataSandi = ""
+                konfirmasi = ""
                 galat = null
                 tanyaReset = false
             },
@@ -140,5 +200,11 @@ fun LayarKunci(onTerbuka: () -> Unit, onReset: () -> Unit) {
 @Preview(showSystemUi = true)
 @Composable
 private fun PratinjauLayarKunci() {
-    TangkisTheme { LayarKunci(onTerbuka = {}, onReset = {}) }
+    TangkisTheme { LayarKunci(adaSandi = true, cocok = { true }, onBuat = {}, onTerbuka = {}, onReset = {}) }
+}
+
+@Preview(name = "Buat kata sandi", showSystemUi = true)
+@Composable
+private fun PratinjauLayarBuatSandi() {
+    TangkisTheme { LayarKunci(adaSandi = false, cocok = { true }, onBuat = {}, onTerbuka = {}, onReset = {}) }
 }

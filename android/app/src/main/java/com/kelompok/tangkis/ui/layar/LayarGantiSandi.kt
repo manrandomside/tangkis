@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.R
+import com.kelompok.tangkis.data.PenyimpananSandi.Companion.PANJANG_MINIMAL
 import com.kelompok.tangkis.ui.komponen.Blob
 import com.kelompok.tangkis.ui.komponen.Kartu
 import com.kelompok.tangkis.ui.komponen.KolomKataSandi
@@ -44,11 +46,12 @@ import com.kelompok.tangkis.ui.theme.LimeLembut
 import com.kelompok.tangkis.ui.theme.TangkisTheme
 import com.kelompok.tangkis.ui.theme.TeksSekunder
 import com.kelompok.tangkis.ui.theme.Tinta
-
-private const val PANJANG_MINIMAL = 8
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
-fun LayarGantiSandi(onKembali: () -> Unit) {
+fun LayarGantiSandi(cocok: (String) -> Boolean, onSimpan: (String) -> Unit, onKembali: () -> Unit) {
     var lama by remember { mutableStateOf("") }
     var baru by remember { mutableStateOf("") }
     var konfirmasi by remember { mutableStateOf("") }
@@ -56,9 +59,11 @@ fun LayarGantiSandi(onKembali: () -> Unit) {
     var galatBaru by remember { mutableStateOf<String?>(null) }
     var galatKonfirmasi by remember { mutableStateOf<String?>(null) }
     var berhasil by remember { mutableStateOf(false) }
+    var sibuk by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    // Validasi tampilan; pencocokan dan penyimpanan hash PBKDF2 ditambahkan pada tahap implementasi keamanan
-    val simpan = {
+    val simpan: () -> Unit = simpan@{
+        if (sibuk) return@simpan
         galatLama = if (lama.isBlank()) "Isi kata sandi lama dulu" else null
         galatBaru = when {
             baru.length < PANJANG_MINIMAL -> "Kata sandi baru minimal $PANJANG_MINIMAL karakter"
@@ -66,11 +71,23 @@ fun LayarGantiSandi(onKembali: () -> Unit) {
             else -> null
         }
         galatKonfirmasi = if (konfirmasi != baru) "Konfirmasinya belum sama" else null
-        berhasil = galatLama == null && galatBaru == null && galatKonfirmasi == null
-        if (berhasil) {
-            lama = ""
-            baru = ""
-            konfirmasi = ""
+        if (galatLama != null || galatBaru != null || galatKonfirmasi != null) return@simpan
+
+        // Kata sandi lama dicek dulu, lalu hash baru disimpan; keduanya PBKDF2 sehingga dijalankan di luar thread tampilan
+        sibuk = true
+        scope.launch {
+            val lamaBenar = withContext(Dispatchers.Default) {
+                cocok(lama).also { benar -> if (benar) onSimpan(baru) }
+            }
+            sibuk = false
+            if (lamaBenar) {
+                berhasil = true
+                lama = ""
+                baru = ""
+                konfirmasi = ""
+            } else {
+                galatLama = "Kata sandi lama salah"
+            }
         }
     }
 
@@ -155,7 +172,7 @@ fun LayarGantiSandi(onKembali: () -> Unit) {
             }
 
             Spacer(Modifier.height(16.dp))
-            TombolUtama("Simpan kata sandi", R.drawable.ic_lock, onClick = simpan)
+            TombolUtama(if (sibuk) "Menyimpan..." else "Simpan kata sandi", R.drawable.ic_lock, onClick = simpan)
         }
     }
 }
@@ -163,5 +180,5 @@ fun LayarGantiSandi(onKembali: () -> Unit) {
 @Preview(showSystemUi = true)
 @Composable
 private fun PratinjauLayarGantiSandi() {
-    TangkisTheme { LayarGantiSandi(onKembali = {}) }
+    TangkisTheme { LayarGantiSandi(cocok = { true }, onSimpan = {}, onKembali = {}) }
 }

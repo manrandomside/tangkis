@@ -21,15 +21,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.data.ContohData
 import com.kelompok.tangkis.data.HasilDeteksi
+import com.kelompok.tangkis.data.PenyimpananSandi
 import com.kelompok.tangkis.ui.komponen.NavigasiBawah
 import com.kelompok.tangkis.ui.komponen.Tab
 import com.kelompok.tangkis.ui.layar.LayarBeranda
@@ -62,6 +67,9 @@ private val RuangNavigasi = TinggiNavigasi + TinggiPudar
 fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
     val tumpukan = remember { mutableStateListOf(layarAwal) }
     val riwayat = remember { mutableStateListOf<HasilDeteksi>().apply { addAll(ContohData.riwayat()) } }
+    val konteks = LocalContext.current
+    val sandi = remember { PenyimpananSandi(konteks) }
+    var adaSandi by remember { mutableStateOf(sandi.sudahDibuat()) }
 
     // Pengecekan ini mencegah layar terbuka atau tertutup dua kali bila tombol ditekan saat animasi
     fun buka(layar: Layar) {
@@ -91,9 +99,19 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
     ) { halaman ->
         when (val layar = halaman.layar) {
             Layar.Kunci -> LayarKunci(
-                onTerbuka = { ganti(Layar.Utama(Tab.CEK)) },
-                // Penghapusan hash kata sandi tersimpan ditambahkan bersama implementasi PBKDF2
-                onReset = { riwayat.clear() },
+                adaSandi = adaSandi,
+                cocok = sandi::cocok,
+                onBuat = sandi::simpan,
+                onTerbuka = {
+                    adaSandi = true
+                    ganti(Layar.Utama(Tab.CEK))
+                },
+                // Reset menghapus hash dan riwayat sekaligus, agar kunci tidak bisa dilewati untuk membaca riwayat lama
+                onReset = {
+                    sandi.hapus()
+                    riwayat.clear()
+                    adaSandi = false
+                },
             )
 
             is Layar.Utama -> Box(Modifier.fillMaxSize().background(Latar)) {
@@ -160,7 +178,7 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
 
             Layar.Tentang -> LayarTentang(onKembali = { kembali() })
 
-            Layar.GantiSandi -> LayarGantiSandi(onKembali = { kembali() })
+            Layar.GantiSandi -> LayarGantiSandi(cocok = sandi::cocok, onSimpan = sandi::simpan, onKembali = { kembali() })
         }
     }
 }
