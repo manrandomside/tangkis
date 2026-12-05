@@ -21,8 +21,9 @@ android {
 
     buildTypes {
         release {
+            // R8: menyusutkan dan menyamarkan kode pada build rilis
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
