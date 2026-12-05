@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.data.ContohData
 import com.kelompok.tangkis.data.HasilDeteksi
+import com.kelompok.tangkis.data.PendeteksiJst
 import com.kelompok.tangkis.data.PenyimpananRiwayat
 import com.kelompok.tangkis.data.PenyimpananSandi
 import com.kelompok.tangkis.ui.komponen.NavigasiBawah
@@ -75,6 +76,8 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci, riwayatAwal: List<HasilDeteksi> =
     val konteks = LocalContext.current
     val sandi = remember { PenyimpananSandi(konteks) }
     val penyimpanan = remember { PenyimpananRiwayat(konteks) }
+    // Model baru dimuat saat pertama kali dipakai, agar Preview tidak perlu memuat LiteRT
+    val pendeteksi = remember { lazy { PendeteksiJst(konteks) } }
     var adaSandi by remember { mutableStateOf(sandi.sudahDibuat()) }
     val scope = rememberCoroutineScope()
     // Satu jalur antrean agar baca dan tulis file riwayat tidak pernah berjalan bersamaan
@@ -193,7 +196,7 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci, riwayatAwal: List<HasilDeteksi> =
                 )
             }
 
-            is Layar.Memindai -> LayarMemindai(layar.pesan) { hasil ->
+            is Layar.Memindai -> LayarMemindai(layar.pesan, deteksi = { pendeteksi.value.deteksi(it) }) { hasil ->
                 riwayat.add(0, hasil)
                 simpanRiwayat()
                 ganti(Layar.Hasil(hasil))

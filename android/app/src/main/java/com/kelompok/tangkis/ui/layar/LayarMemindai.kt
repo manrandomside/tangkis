@@ -53,6 +53,8 @@ import com.kelompok.tangkis.ui.theme.Permukaan
 import com.kelompok.tangkis.ui.theme.TeksSamar
 import com.kelompok.tangkis.ui.theme.TeksSekunder
 import com.kelompok.tangkis.ui.theme.Tinta
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 
 private val tahapan = listOf(
@@ -62,17 +64,17 @@ private val tahapan = listOf(
 )
 
 @Composable
-fun LayarMemindai(pesan: String, onSelesai: (HasilDeteksi) -> Unit) {
+fun LayarMemindai(pesan: String, deteksi: (String) -> HasilDeteksi, onSelesai: (HasilDeteksi) -> Unit) {
     var tahapAktif by remember { mutableIntStateOf(0) }
 
-    // Deteksi dijalankan sekali, tahapan ditampilkan bergantian selama kurang dari satu detik
+    // Deteksi berjalan di latar belakang sementara tahapan ditampilkan bergantian selama kurang dari satu detik
     LaunchedEffect(pesan) {
-        val hasil = PendeteksiSementara.deteksi(pesan)
+        val hasil = async(Dispatchers.Default) { deteksi(pesan) }
         tahapan.indices.forEach { indeks ->
             tahapAktif = indeks
             delay(300)
         }
-        onSelesai(hasil)
+        onSelesai(hasil.await())
     }
 
     Box(Modifier.fillMaxSize().background(Latar)) {
@@ -163,5 +165,5 @@ private fun BarisTahap(teks: String, selesai: Boolean, aktif: Boolean) {
 @Preview(showSystemUi = true)
 @Composable
 private fun PratinjauLayarMemindai() {
-    TangkisTheme { LayarMemindai(pesan = "Contoh pesan", onSelesai = {}) }
+    TangkisTheme { LayarMemindai(pesan = "Contoh pesan", deteksi = { PendeteksiSementara.deteksi(it) }, onSelesai = {}) }
 }

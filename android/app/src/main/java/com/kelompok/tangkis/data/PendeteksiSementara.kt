@@ -1,6 +1,6 @@
 package com.kelompok.tangkis.data
 
-// Pengganti sementara model JST untuk prototype UTS; diganti inferensi TensorFlow Lite setelah UTS
+// Skor tiruan berbasis aturan, kini hanya dipakai untuk data contoh di Preview dan tes; aplikasi memakai PendeteksiJst
 object PendeteksiSementara {
 
     private val polaPromo = Regex("""\b(diskon|promo|cashback|voucher|potongan|gratis ongkir)\b""")
