@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kelompok.tangkis.data.ContohData
 import com.kelompok.tangkis.data.HasilDeteksi
+import com.kelompok.tangkis.data.PenyimpananRiwayat
 import com.kelompok.tangkis.data.PenyimpananSandi
 import com.kelompok.tangkis.ui.komponen.NavigasiBawah
 import com.kelompok.tangkis.ui.komponen.Tab
@@ -47,6 +49,9 @@ import com.kelompok.tangkis.ui.layar.LayarRiwayat
 import com.kelompok.tangkis.ui.layar.LayarTentang
 import com.kelompok.tangkis.ui.theme.Latar
 import com.kelompok.tangkis.ui.theme.TangkisTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface Layar {
     data object Kunci : Layar
@@ -64,12 +69,21 @@ private val RuangNavigasi = TinggiNavigasi + TinggiPudar
 
 // Navigasi sederhana berbasis tumpukan layar, tanpa library tambahan
 @Composable
-fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
+fun TangkisApp(layarAwal: Layar = Layar.Kunci, riwayatAwal: List<HasilDeteksi> = emptyList()) {
     val tumpukan = remember { mutableStateListOf(layarAwal) }
-    val riwayat = remember { mutableStateListOf<HasilDeteksi>().apply { addAll(ContohData.riwayat()) } }
+    val riwayat = remember { mutableStateListOf<HasilDeteksi>().apply { addAll(riwayatAwal) } }
     val konteks = LocalContext.current
     val sandi = remember { PenyimpananSandi(konteks) }
+    val penyimpanan = remember { PenyimpananRiwayat(konteks) }
     var adaSandi by remember { mutableStateOf(sandi.sudahDibuat()) }
+    val scope = rememberCoroutineScope()
+    // Satu jalur antrean agar baca dan tulis file riwayat tidak pernah berjalan bersamaan
+    val antreanFile = remember { Dispatchers.IO.limitedParallelism(1) }
+
+    fun simpanRiwayat() {
+        val salinan = riwayat.toList()
+        scope.launch(antreanFile) { penyimpanan.simpan(salinan) }
+    }
 
     // Pengecekan ini mencegah layar terbuka atau tertutup dua kali bila tombol ditekan saat animasi
     fun buka(layar: Layar) {
@@ -104,12 +118,19 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
                 onBuat = sandi::simpan,
                 onTerbuka = {
                     adaSandi = true
+                    // Riwayat baru didekripsi setelah kata sandi benar
+                    scope.launch {
+                        val tersimpan = withContext(antreanFile) { penyimpanan.muat() }
+                        riwayat.clear()
+                        riwayat.addAll(tersimpan)
+                    }
                     ganti(Layar.Utama(Tab.CEK))
                 },
                 // Reset menghapus hash dan riwayat sekaligus, agar kunci tidak bisa dilewati untuk membaca riwayat lama
                 onReset = {
                     sandi.hapus()
                     riwayat.clear()
+                    scope.launch(antreanFile) { penyimpanan.hapus() }
                     adaSandi = false
                 },
             )
@@ -137,8 +158,15 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
                         Tab.ATUR -> LayarPengaturan(
                             jumlahRiwayat = riwayat.size,
                             onGantiSandi = { buka(Layar.GantiSandi) },
-                            onKunci = { mulaiDari(Layar.Kunci) },
-                            onHapusRiwayat = { riwayat.clear() },
+                            onKunci = {
+                                // Isi riwayat dibuang dari memori; dimuat ulang dari file terenkripsi setelah kunci dibuka
+                                riwayat.clear()
+                                mulaiDari(Layar.Kunci)
+                            },
+                            onHapusRiwayat = {
+                                riwayat.clear()
+                                simpanRiwayat()
+                            },
                             onTentang = { buka(Layar.Tentang) },
                             contentPadding = padding,
                         )
@@ -167,6 +195,7 @@ fun TangkisApp(layarAwal: Layar = Layar.Kunci) {
 
             is Layar.Memindai -> LayarMemindai(layar.pesan) { hasil ->
                 riwayat.add(0, hasil)
+                simpanRiwayat()
                 ganti(Layar.Hasil(hasil))
             }
 
@@ -209,17 +238,17 @@ private fun transisiTab(awal: Tab, akhir: Tab): ContentTransform {
 @Preview(name = "Aplikasi - Cek", showSystemUi = true)
 @Composable
 private fun PratinjauAplikasiCek() {
-    TangkisTheme { TangkisApp(Layar.Utama(Tab.CEK)) }
+    TangkisTheme { TangkisApp(Layar.Utama(Tab.CEK), ContohData.riwayat()) }
 }
 
 @Preview(name = "Aplikasi - Riwayat", showSystemUi = true)
 @Composable
 private fun PratinjauAplikasiRiwayat() {
-    TangkisTheme { TangkisApp(Layar.Utama(Tab.RIWAYAT)) }
+    TangkisTheme { TangkisApp(Layar.Utama(Tab.RIWAYAT), ContohData.riwayat()) }
 }
 
 @Preview(name = "Aplikasi - Atur", showSystemUi = true)
 @Composable
 private fun PratinjauAplikasiAtur() {
-    TangkisTheme { TangkisApp(Layar.Utama(Tab.ATUR)) }
+    TangkisTheme { TangkisApp(Layar.Utama(Tab.ATUR), ContohData.riwayat()) }
 }

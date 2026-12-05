@@ -1,6 +1,6 @@
 package com.kelompok.tangkis.data
 
-// Contoh pesan fiktif untuk mengisi riwayat pada prototype
+// Contoh pesan fiktif untuk mengisi riwayat di Preview
 object ContohData {
 
     private const val MENIT = 60_000L
